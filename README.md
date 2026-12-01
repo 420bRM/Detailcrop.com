@@ -1,9 +1,10 @@
 # DetailCrop
 
 Batch detail crops, in the browser. Pull several fixed-ratio crops out of
-every image in a batch and download them as one zip. One static page, no
-build step, no dependencies. Cropping happens on the client — **image data
-never reaches the server**, and there is no code path that could send it.
+every image in a batch and download them as one zip. Static pages, no
+dependencies — the pages are generated from templates by `build.py` (see
+below). Cropping happens on the client — **image data never reaches the
+server**, and there is no code path that could send it.
 
 Live at <https://detailcrop.com>. Also answers on `*.workers.dev`, which is
 served with `noindex` so the two hostnames do not compete in search.
