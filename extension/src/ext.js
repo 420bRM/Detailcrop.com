@@ -109,13 +109,39 @@
   let myTab = null;
   chrome.tabs.getCurrent(tab => { myTab = tab ? tab.id : null; });
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-    if (!msg || msg.type !== "dc-add" || msg.tab !== myTab) return;
-    reply(true);
-    bring(String(msg.src || ""));
+    if (!msg || msg.tab !== myTab) return;
+    if (msg.type === "dc-add") { reply(true); bring(String(msg.src || "")); }
+    if (msg.type === "dc-add-many") { bringMany(msg.items || []).then(reply, () => reply([])); return true; }
   });
 
-  /* the picture this tab was opened with */
-  if (location.hash.startsWith("#src=")) {
+  /* The side panel's collection: blob: addresses of the panel's page, which
+     shares this page's origin, so they read like local files. */
+  async function bringMany(items) {
+    if (!items.length) return [];
+    say(t().loading);
+    const accepted = [];
+    for (const it of items) {
+      try {
+        const response = await fetch(it.url);
+        if (!response.ok) throw new Error("Image unavailable");
+        const blob = await response.blob();
+        const file = new File([blob], it.name || nameFor("", blob.type), { type: blob.type });
+        await addFiles([file]);
+        if (S.items.some(image => image.file === file)) accepted.push(it.url);
+      } catch (e) { console.warn("DetailCrop:", e); }
+    }
+    if (accepted.length === items.length) quiet(); else fail();
+    return accepted;
+  }
+
+  /* the picture this tab was opened with, or the panel's batch */
+  if (location.hash.startsWith("#batch=")) {
+    const id = location.hash.slice(7);
+    history.replaceState(null, "", location.pathname);
+    chrome.runtime.sendMessage({ type: "dc-batch-get", id }).then(bringMany)
+      .then(accepted => chrome.runtime.sendMessage({ type: "dc-batch-done", id, accepted }))
+      .catch(() => { fail(); chrome.runtime.sendMessage({ type: "dc-batch-done", id, accepted: [] }).catch(() => {}); });
+  } else if (location.hash.startsWith("#src=")) {
     const src = decodeURIComponent(location.hash.slice(5));
     history.replaceState(null, "", location.pathname);
     bring(src);

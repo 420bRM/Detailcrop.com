@@ -6,7 +6,7 @@
 - **제목**은 확장 프로그램 안의 이름(`extension/src/_locales/*/messages.json`의 `name`)을 스토어가 그대로 씁니다. 따로 적는 칸이 없습니다.
 - **짧은 설명**도 같은 파일의 `description`(132자 이내)을 씁니다.
 - 대시보드에서 직접 적는 것은 **자세한 설명**뿐입니다.
-- 스크린샷: `extension/store/screenshots/`의 1280×800 PNG. 언어마다 두 장(`*-1-crops.png`, `*-2-export.png`).
+- 1.1.0 화면: `extension/store/screenshots-1.1-final/`. 사이드바 캡처는 검토용이며, 스토어에는 `*-store.png`(1280×800)를 사용합니다.
 - 카테고리: **Tools(도구)** 또는 **Photos(사진)**. 
 - 공식 웹사이트: `https://detailcrop.com/`
 
@@ -26,7 +26,8 @@
 쇼핑몰 상세컷, 작품 확대컷, 인스타 피드 조각처럼 "모든 사진에서 같은 종류의 컷을 같은 규격으로" 뽑아야 할 때 씁니다.
 
 ■ 이렇게 씁니다
-• 툴바의 디테일크롭 아이콘을 누르면 도구가 열립니다. 사진을 끌어다 놓거나 고르세요.
+• 툴바의 디테일크롭 아이콘을 누르면 사이드바가 열립니다. 보던 페이지를 떠나지 않고 이미지를 오른쪽 버튼 → "디테일크롭에 담기"로 모으거나 사이드바에 끌어다 놓으세요.
+• "한 번에 작업"을 누르면 모은 그림이 도구로 넘어갑니다. 읽기 권한이 필요한 사이트는 미리 표시하고, 필요한 사이트를 한 번에 묶어 묻습니다. 이미 넘긴 그림은 다시 보내지 않습니다.
 • 웹페이지의 이미지를 마우스 오른쪽 버튼으로 누르고 "DetailCrop으로 열기"를 고르면 그 이미지가 바로 도구에 들어옵니다. 도구가 이미 열려 있으면 그 작업에 한 장씩 더해집니다.
 • 이미지 위에 상자를 끌어 자를 곳을 잡고(한 장에 최대 6컷), "전체 zip으로 내보내기"를 누르면 끝입니다.
 
@@ -58,7 +59,8 @@ Crop several details out of every image in a batch, all at the same ratio, and s
 Made for jobs where every photo needs the same kind of crops at the same size: product detail shots, close-ups of artwork, Instagram feed tiles.
 
 ■ How it works
-• Click the DetailCrop icon in the toolbar to open the tool, then drop or pick your images.
+• Click the DetailCrop icon to open the side panel. Stay on the page while gathering pictures: right-click → "Add to DetailCrop", or drag pictures into the panel.
+• Press "Crop in DetailCrop" to send the collection to the tool. Sites needing permission are listed in advance and requested together. Pictures already sent are not sent again.
 • Right-click any image on a web page and choose "Open with DetailCrop" to bring it straight into the tool. If the tool is already open, the image joins the batch you are working on.
 • Drag boxes over each image (up to six per image) and press "Export all as .zip".
 
@@ -90,7 +92,8 @@ Web version: https://detailcrop.com/
 商品の詳細画像、作品の寄り、インスタのフィード分割など、「すべての写真から同じ種類のカットを同じ規格で」用意したいときに使います。
 
 ■ 使い方
-• ツールバーのDetailCropアイコンを押すとツールが開きます。画像をドロップするか選んでください。
+• ツールバーのDetailCropアイコンを押すとサイドパネルが開きます。ページを離れず、画像を右クリック →「DetailCropに追加」、またはパネルにドラッグして集めます。
+•「まとめて作業」を押すと画像をツールに渡します。読み取り許可が必要なサイトは事前に表示し、まとめて一度に確認します。転送済みの画像は再送しません。
 • Webページの画像を右クリックして「DetailCropで開く」を選ぶと、その画像がすぐツールに入ります。ツールがすでに開いていれば、作業中のバッチに1枚ずつ追加されます。
 • 画像の上でボックスをドラッグして切り出す場所を決め（1枚に最大6カット）、「すべてzipで書き出す」を押せば完了です。
 

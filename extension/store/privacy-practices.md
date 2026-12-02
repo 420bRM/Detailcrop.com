@@ -11,21 +11,30 @@
 
 ## 권한과 그 이유 (Permission justification)
 
-확장이 요구하는 권한은 **하나**, 필요할 때 사이트별로 묻는 권한이 **하나**입니다.
+1.1.0의 필수 권한은 **contextMenus와 sidePanel 두 개**이며, 사이트 읽기 권한은 필요할 때만 요청하는 **선택 권한**입니다.
 
 | 권한 | 언제 | 왜 | 대시보드에 붙여 넣을 문장 |
 |---|---|---|---|
 | `contextMenus` | 설치할 때 | 웹페이지 이미지의 오른쪽 버튼 메뉴에 "DetailCrop으로 열기"를 넣기 위해 | Adds "Open with DetailCrop" to the right-click menu of images, so a picture on a web page can be opened in the crop tool. |
-| 호스트 권한 `http://*/*`, `https://*/*` (**선택 권한**) | 설치할 때는 받지 않음. 이미지를 바로 읽을 수 없는 사이트에서 사용자가 "허용하고 열기"를 누를 때, **그 사이트 하나만** Chrome이 묻는다 | 오른쪽 버튼으로 고른 이미지를 그 사이트에서 읽어 오기 위해. 많은 사이트는 권한 없이도 읽히고, 그렇지 않은 사이트만 묻는다 | Optional, requested at run time for one site at a time, only after the user clicks "Allow and open". It lets the extension read the image the user right-clicked when that site does not share its images with other origins. Nothing is sent to that site or anywhere else. |
+| 호스트 권한 `http://*/*`, `https://*/*` (**선택 권한**) | 사이드바의 "한 번에 작업"에서 필요한 사이트를 묶어 한 번 요청. 바로 열기는 "허용하고 열기"에서 해당 사이트만 요청 | 사용자가 고른 그림을 원래 사이트에서 읽기 위해 | Optional, requested only after the user clicks the panel's crop button, for the listed image sites together, or "Allow and open" for one image. Used to fetch selected images from their source sites. Image data is not uploaded. |
 
 쓰지 않는 권한: `tabs`, `activeTab`, `scripting`, `storage`, `downloads`, 콘텐츠 스크립트. 웹페이지에 아무 코드도 넣지 않습니다.
 툴바 버튼(`action`)은 권한이 필요 없습니다. 내려받기는 일반 웹페이지처럼 브라우저의 다운로드로 처리되어 `downloads` 권한이 필요 없습니다.
+
+### 1.1.0의 사이드바 권한
+
+| 권한 | 언제 | 왜 | 대시보드에 붙여 넣을 문장 |
+|---|---|---|---|
+| `sidePanel` | 설치할 때 (설치 경고 없음) | 웹페이지를 띄운 채 옆에 디테일크롭 사이드바를 열어, 오른쪽 버튼으로 고른 그림을 모아 두기 위해 | Shows DetailCrop in Chrome's side panel, so pictures picked with the right-click menu can be gathered next to the page the user is reading, then cropped together. Gathered picture addresses stay in the browser. |
+
+호스트 권한은 그대로 선택 권한이지만, 묻는 시점이 바뀝니다. 사진마다 묻지 않고, 사이드바에서 "한 번에 작업"을 누를 때 필요한 사이트를 묶어 **한 번** 묻습니다.
+데이터 사용 답은 그대로입니다(수집 없음). 모은 그림 주소는 사이드바 페이지의 브라우저 저장 공간(localStorage)에만 남고 어디로도 보내지 않습니다.
 
 ## 원격 코드 (Remote code)
 
 **아니요, 원격 코드를 쓰지 않습니다.** — No, I am not using remote code.
 
-모든 스크립트(`tool.js`, `ext.js`, `background.js`)와 글꼴이 패키지 안에 있습니다. 인라인 스크립트도 없고, 확장 페이지의 보안 정책이 `script-src 'self'`입니다.
+모든 스크립트(`tool.js`, `ext.js`, `panel.js`, `background.js`)와 글꼴이 패키지 안에 있습니다. 인라인 스크립트도 없고, 확장 페이지의 보안 정책이 `script-src 'self'`입니다.
 
 ## 데이터 사용 (Data usage)
 
@@ -39,7 +48,7 @@
 - 위치 — 아니요
 - 웹 기록 (Web history) — 아니요
 - 사용자 활동 (User activity) — 아니요
-- 웹사이트 콘텐츠 (Website content) — 아니요. 오른쪽 버튼으로 고른 이미지를 확장 안에서 자를 뿐, 어디에도 보내거나 저장하지 않습니다.
+- 웹사이트 콘텐츠 (Website content) — 수집·외부 전송 없음. 사용자가 고른 이미지를 확장 안에서 처리합니다. 그림 주소와 전달 여부는 이 브라우저의 localStorage에 남고, "모두 비우기"로 지울 수 있습니다. 내려받은 결과 파일은 사용자의 PC에 저장됩니다.
 
 아래 세 문장은 모두 체크합니다 (사실이므로):
 
