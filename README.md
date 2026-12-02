@@ -1,9 +1,10 @@
 # DetailCrop
 
 Batch detail crops, in the browser. Pull several fixed-ratio crops out of
-every image in a batch and download them as one zip. One static page, no
-build step, no dependencies. Cropping happens on the client — **image data
-never reaches the server**, and there is no code path that could send it.
+every image in a batch and download them as one zip. Static pages, no
+dependencies — the pages are generated from templates by `build.py` (see
+below). Cropping happens on the client — **image data never reaches the
+server**, and there is no code path that could send it.
 
 Live at <https://detailcrop.com>. Also answers on `*.workers.dev`, which is
 served with `noindex` so the two hostnames do not compete in search.
@@ -42,6 +43,9 @@ extension/
   detailcrop-chrome.zip the file to upload to the Chrome Web Store — generated
   store/                listing text, screenshots, privacy-practice answers
 wrangler.jsonc
+CLAUDE.md               what every Claude session reads first; pulls in docs/design.md
+docs/design.md          type sizes, line heights, grey text, spacing — the rules
+tools/ui_check.cjs      counts CSS that breaks them: node tools/ui_check.cjs
 ```
 
 Each tool's three language pages are the same file with a different default
