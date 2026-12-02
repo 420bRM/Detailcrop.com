@@ -111,29 +111,36 @@
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (!msg || msg.tab !== myTab) return;
     if (msg.type === "dc-add") { reply(true); bring(String(msg.src || "")); }
-    if (msg.type === "dc-add-many") { reply(true); bringMany(msg.items || []); }
+    if (msg.type === "dc-add-many") { bringMany(msg.items || []).then(reply, () => reply([])); return true; }
   });
 
   /* The side panel's collection: blob: addresses of the panel's page, which
      shares this page's origin, so they read like local files. */
   async function bringMany(items) {
-    if (!items.length) return;
+    if (!items.length) return [];
     say(t().loading);
-    const files = [];
+    const accepted = [];
     for (const it of items) {
       try {
-        const blob = await (await fetch(it.url)).blob();
-        files.push(new File([blob], it.name || nameFor("", blob.type), { type: blob.type }));
+        const response = await fetch(it.url);
+        if (!response.ok) throw new Error("Image unavailable");
+        const blob = await response.blob();
+        const file = new File([blob], it.name || nameFor("", blob.type), { type: blob.type });
+        await addFiles([file]);
+        if (S.items.some(image => image.file === file)) accepted.push(it.url);
       } catch (e) { console.warn("DetailCrop:", e); }
     }
-    if (files.length) await addFiles(files);
-    if (files.length === items.length) quiet(); else fail();
+    if (accepted.length === items.length) quiet(); else fail();
+    return accepted;
   }
 
   /* the picture this tab was opened with, or the panel's batch */
-  if (location.hash === "#batch") {
+  if (location.hash.startsWith("#batch=")) {
+    const id = location.hash.slice(7);
     history.replaceState(null, "", location.pathname);
-    chrome.runtime.sendMessage({ type: "dc-batch-get" }).then(bringMany).catch(() => {});
+    chrome.runtime.sendMessage({ type: "dc-batch-get", id }).then(bringMany)
+      .then(accepted => chrome.runtime.sendMessage({ type: "dc-batch-done", id, accepted }))
+      .catch(() => { fail(); chrome.runtime.sendMessage({ type: "dc-batch-done", id, accepted: [] }).catch(() => {}); });
   } else if (location.hash.startsWith("#src=")) {
     const src = decodeURIComponent(location.hash.slice(5));
     history.replaceState(null, "", location.pathname);

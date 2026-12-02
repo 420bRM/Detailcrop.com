@@ -613,6 +613,17 @@ addresses share the tool's origin) — into the open tool tab if there is one.
 What was handed over stays listed as sent and is not sent twice. *Open with
 DetailCrop* still opens one picture straight in the tool.
 
+**1.1.0 마감 검증(2026-12-02).** 도구가 실제로 해독해 추가한 그림만
+전달 완료로 표시합니다. 전송 중 연타와 삭제를 막고, 일부 실패나 연결 오류가
+나면 재시도할 수 있습니다. 웹 주소의 전달 상태는 사이드바를 다시 열어도
+유지됩니다. 로컬에서 끌어온 파일은 사이드바를 닫으면 다시 담아야 합니다.
+`test/extension_browser.py`는 실제 확장에서 세 언어, 새 탭·기존 탭 전달,
+중복 방지, 상태 복원, 손상된 이미지, 연결 오류, ZIP 다운로드를 확인합니다.
+개발용 Python 환경에 Playwright를 설치하고 Chromium을 내려받은 뒤
+`python build.py`, `python test/extension_browser.py`로 실행합니다.
+최종 화면은 `extension/store/screenshots-1.1-final/`에 있습니다.
+실제 사이트의 로그인·권한 대화상자와 웹 스토어 심사는 이번 자동 시험의 범위 밖입니다.
+
 **Permissions.** `contextMenus` (and `sidePanel` from 1.1.0). Sites whose images cannot be read from
 another origin need a host permission; it is optional, asked for one site at
 a time, and only after the user clicks *Allow and open* in the tool. The

@@ -34,14 +34,19 @@ function onMenu(info, tab) {
 }
 
 /* the batch the panel hands over, held until the tool tab asks for it */
-let batch = null;
+const batches = new Map();
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg) return;
   if (msg.type === "dc-waiting") { reply(waiting); waiting = []; return; }
-  if (msg.type === "dc-batch") { handOver(msg.items || []).then(() => reply(true)); return true; }
-  if (msg.type === "dc-batch-get") { reply(batch || []); batch = null; return; }
-  if (msg.type === "dc-open-tool") { openTool(""); return; }
+  if (msg.type === "dc-batch") { handOver(msg.items || []).then(reply, () => reply([])); return true; }
+  if (msg.type === "dc-batch-get") { reply(batches.get(msg.id)?.items || []); return; }
+  if (msg.type === "dc-batch-done") {
+    const pending = batches.get(msg.id);
+    if (pending && sender.tab?.id === pending.tabId) pending.finish(msg.accepted || []);
+    reply(true); return;
+  }
+  if (msg.type === "dc-open-tool") { openTool("").then(() => reply(true), () => reply(false)); return true; }
 });
 
 /* tool.html tabs that are open now, oldest first */
@@ -75,8 +80,21 @@ async function handOver(items) {
   const t = open[open.length - 1];
   if (t) {
     const taken = await chrome.runtime.sendMessage({ type: "dc-add-many", tab: t.tabId, items }).catch(() => false);
-    if (taken) return focus(t);
+    if (Array.isArray(taken)) { await focus(t).catch(() => {}); return taken; }
   }
-  batch = items;
-  await chrome.tabs.create({ url: TOOL + "#batch" });
+  const id = crypto.randomUUID();
+  let finish;
+  const completed = new Promise(resolve => { finish = resolve; });
+  const timeout = setTimeout(() => finish([]), 120000);
+  const pending = { items, finish, tabId: null };
+  batches.set(id, pending);
+  try {
+    const tab = await chrome.tabs.create({ url: "about:blank" });
+    pending.tabId = tab.id;
+    await chrome.tabs.update(tab.id, { url: TOOL + "#batch=" + id });
+    return await completed;
+  } finally {
+    clearTimeout(timeout);
+    batches.delete(id);
+  }
 }

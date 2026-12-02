@@ -13,7 +13,7 @@
       none: "Nothing gathered yet.",
       sum: (n, r) => `${n} gathered · ${r} ready`,
       perm: hs => `Chrome will ask once to read pictures from: ${hs.join(", ")}`,
-      go: n => `Crop ${n} in DetailCrop`, clear: "Clear all",
+      go: n => `Crop ${n} in DetailCrop`, clear: "Clear all", remove: "Remove", sending: "Sending…", transferFailed: "Some pictures could not be added. They stay here so you can try again.",
       ready: "Ready", sentTag: "Sent to the tool", reading: "Reading…", needPerm: "Needs permission for this site",
       dup: "Already gathered.", sent: n => `${n} sent to the tool.`,
       denied: "Permission not given: those pictures stay here.",
@@ -33,7 +33,7 @@
       none: "아직 담은 그림이 없습니다.",
       sum: (n, r) => `${n}장 담음 · ${r}장 준비됨`,
       perm: hs => `작업할 때 Chrome이 한 번 묻습니다 — 읽기 권한 필요: ${hs.join(", ")}`,
-      go: n => `디테일크롭에서 한 번에 작업 (${n}장)`, clear: "모두 비우기",
+      go: n => `디테일크롭에서 한 번에 작업 (${n}장)`, clear: "모두 비우기", remove: "삭제", sending: "넘기는 중…", transferFailed: "일부 그림을 도구에 추가하지 못했습니다. 여기 남겨 두었으니 다시 시도하세요.",
       ready: "준비됨", sentTag: "도구로 넘김", reading: "읽는 중…", needPerm: "이 사이트 권한 필요",
       dup: "이미 담은 그림입니다.", sent: n => `${n}장을 도구로 넘겼습니다.`,
       denied: "권한을 받지 못해 해당 그림은 여기 남겨 두었습니다.",
@@ -53,7 +53,7 @@
       none: "まだ何も集めていません。",
       sum: (n, r) => `${n}枚 追加 · ${r}枚 準備完了`,
       perm: hs => `作業するときにChromeが一度だけ確認します — 読み取り許可が必要：${hs.join("、")}`,
-      go: n => `DetailCropでまとめて作業（${n}枚）`, clear: "すべて消す",
+      go: n => `DetailCropでまとめて作業（${n}枚）`, clear: "すべて消す", remove: "削除", sending: "転送中…", transferFailed: "一部の画像を追加できませんでした。ここに残してあるので、もう一度お試しください。",
       ready: "準備完了", sentTag: "ツールに渡し済み", reading: "読み込み中…", needPerm: "このサイトの許可が必要",
       dup: "すでに追加した画像です。", sent: n => `${n}枚をツールに渡しました。`,
       denied: "許可が得られなかった画像はここに残しました。",
@@ -77,6 +77,7 @@
   const STORE = "dcp.items";          // addresses only, so the list survives closing the panel
   let items = [];                     // {id, src, page, s: ready|perm|bad|reading, why, blob, url, name, exp, sent}
   let seq = 0;
+  let sending = false;
 
   const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif",
                 "image/avif": "avif", "image/svg+xml": "svg", "image/bmp": "bmp" };
@@ -108,6 +109,8 @@
       if (!r.ok) return fail(it, "unread");
       const blob = await r.blob();
       if (!blob.type.startsWith("image/")) return fail(it, "notimg");
+      if (!items.includes(it)) return;
+      if (it.url) URL.revokeObjectURL(it.url);
       it.blob = blob; it.url = URL.createObjectURL(blob); it.name = nameFor(it.src, blob.type);
       it.s = "ready"; it.why = "";
     } catch (e) {
@@ -121,12 +124,13 @@
   }
   function fail(it, why) { it.s = "bad"; it.why = why; paint(); }
 
-  function add(src, page, file) {
+  function add(src, page, file, sent = false) {
     note("");
     if (src && items.some(i => i.src === src)) return note(t.dup);
-    const it = { id: ++seq, src: src || "", page: page || "", s: "reading", why: "", exp: EXPIRING.test(src || "") };
+    const it = { id: ++seq, src: src || "", page: page || "", s: "reading", why: "", sent, exp: EXPIRING.test(src || "") };
     items.push(it);
-    if (file) {
+    if (sent) { it.s = "ready"; }
+    else if (file) {
       it.blob = file; it.url = URL.createObjectURL(file); it.name = file.name; it.s = "ready"; it.src = it.src || "file:" + file.name + ":" + it.id;
     } else {
       const no = refuse(it.src);
@@ -136,7 +140,7 @@
   }
 
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify(items.filter(i => /^(https?|data):/.test(i.src)).map(i => ({ src: i.src, page: i.page })))); } catch {}
+    try { localStorage.setItem(STORE, JSON.stringify(items.filter(i => /^(https?|data):/.test(i.src)).map(i => ({ src: i.src, page: i.page, sent: !!i.sent })))); } catch {}
   }
 
   function paint() {
@@ -160,7 +164,7 @@
       if (it.s === "perm" && it.exp) st.textContent += " · " + t.expiring;
       meta.append(host, st);
       const x = document.createElement("button");
-      x.type = "button"; x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "Remove");
+      x.type = "button"; x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", t.remove); x.disabled = sending;
       x.addEventListener("click", () => { if (it.url) URL.revokeObjectURL(it.url); items = items.filter(i => i !== it); save(); paint(); });
       li.append(img, meta, x);
       list.append(li);
@@ -171,28 +175,38 @@
     const hosts = [...new Set(items.filter(i => i.s === "perm").map(i => hostOf(i.src)))];
     $("#perm").hidden = !hosts.length;
     $("#perm").textContent = hosts.length ? t.perm(hosts) : "";
-    $("#goBtn").textContent = t.go(usable.length);
-    $("#goBtn").disabled = !usable.length;
+    $("#goBtn").textContent = sending ? t.sending : t.go(usable.length);
+    $("#goBtn").disabled = sending || !usable.length;
+    $("#clearBtn").disabled = sending;
   }
   function note(s) { $("#note").textContent = s; $("#note").hidden = !s; }
 
   /* One permission question for every site that needs one, then the batch */
   $("#goBtn").addEventListener("click", async () => {
-    const waiting = items.filter(i => i.s === "perm");
-    const origins = [...new Set(waiting.map(i => originOf(i.src)).filter(Boolean))];
-    let granted = true;
-    // request() has to be the first thing the click does
-    if (origins.length) { try { granted = await chrome.permissions.request({ origins }); } catch { granted = false; } }
-    if (granted) await Promise.all(waiting.map(i => read(i, true)));
-    else note(t.denied);
-    // what went over before stays listed, so the tool's tab is not sent it twice
-    const fresh = items.filter(i => i.s === "ready" && !i.sent);
-    if (!fresh.length) return;
-    const send = fresh.map(i => ({ url: i.url, name: i.name }));
-    await chrome.runtime.sendMessage({ type: "dc-batch", items: send });
-    fresh.forEach(i => { i.sent = true; });
-    paint();
-    if (granted) note(t.sent(send.length));
+    if (sending) return;
+    sending = true;
+    note("");
+    try {
+      paint();
+      const waiting = items.filter(i => i.s === "perm");
+      const origins = [...new Set(waiting.map(i => originOf(i.src)).filter(Boolean))];
+      let granted = true;
+      // 사용자 동작이 유지되도록 다른 비동기 작업보다 먼저 권한을 요청합니다.
+      if (origins.length) { try { granted = await chrome.permissions.request({ origins }); } catch { granted = false; } }
+      if (granted) await Promise.all(waiting.map(i => read(i, true)));
+      else note(t.denied);
+      // 실제 추가된 그림만 표시하고 실패한 그림은 재시도할 수 있게 남깁니다.
+      const fresh = items.filter(i => i.s === "ready" && !i.sent);
+      if (!fresh.length) return;
+      const send = fresh.map(i => ({ url: i.url, name: i.name }));
+      const accepted = await chrome.runtime.sendMessage({ type: "dc-batch", items: send });
+      if (!Array.isArray(accepted)) throw new Error("Transfer failed");
+      fresh.forEach(i => { if (accepted.includes(i.url)) i.sent = true; });
+      save();
+      if (accepted.length !== send.length) note(t.transferFailed);
+      else if (granted) note(t.sent(accepted.length));
+    } catch { note(t.transferFailed); }
+    finally { sending = false; paint(); }
   });
   $("#clearBtn").addEventListener("click", () => {
     items.forEach(i => i.url && URL.revokeObjectURL(i.url));
@@ -229,7 +243,7 @@
   $("#clearBtn").textContent = t.clear;
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem(STORE) || "[]") || []; } catch {}
-  saved.forEach(i => add(i.src, i.page));
+  if (Array.isArray(saved)) saved.filter(i => i && typeof i.src === "string").forEach(i => add(i.src, i.page, null, !!i.sent));
   paint();
   chrome.runtime.sendMessage({ type: "dc-waiting" }).then(list => (list || []).forEach(i => add(i.src, i.page))).catch(() => {});
 
